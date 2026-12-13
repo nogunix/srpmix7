@@ -3419,23 +3419,6 @@ i_podman-image-build_run()
 	chmod a+x $hook_file
     done
 
-    # rpmautospec support: provide fallback %autorelease / %autochangelog
-    # macros so rpmbuild -bp can evaluate specs that use them even when the
-    # preprocessed %define block is absent (raw dist-git specs).
-    cat > $tmpdir/macros.rpmautospec <<'RPMAUTOSPEC_MACROS'
-%autorelease(e:s:pb:n) %{?-p:0.}%{lua:
-    release_number = tonumber(rpm.expand("%{?_rpmautospec_release_number}%{!?_rpmautospec_release_number:1}"));
-    base_release_number = tonumber(rpm.expand("%{?-b*}%{!?-b:1}"));
-    print(release_number + base_release_number - 1);
-}%{?-e:.%{-e*}}%{?-s:.%{-s*}}%{!?-n:%{?dist}}
-
-%autochangelog %{lua:
-    print("* " .. os.date("%a %b %d %Y") .. " rpmautospec <rpmautospec@fedoraproject.org>\\n")
-    print("- Changelog not available (rpmautospec fallback)")
-}
-RPMAUTOSPEC_MACROS
-    echo 'COPY ./macros.rpmautospec /usr/lib/rpm/macros.d/macros.rpmautospec' >> $tmpdir/Dockerfile.in
-
     local no_cache_opt
     if [[ "$no_cache" == 1 ]]; then
 	no_cache_opt=--no-cache
